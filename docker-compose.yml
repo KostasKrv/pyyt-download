@@ -7,6 +7,6 @@ services:
     volumes:
       - ./downloads:/downloads
     ports:
-      # only reachable from this computer; use "8080:8080" to open it to the network
-      - "127.0.0.1:8080:8080"
+      # only reachable from this computer; use "8145:8145" to open it to the network
+      - "127.0.0.1:8145:8145"
     restart: unless-stopped

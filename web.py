@@ -88,7 +88,7 @@ def get_file(name):
     return send_from_directory(SAVE_PATH, name, as_attachment=True)
 
 
-def serve(port=8080):
+def serve(port=8145):
     threading.Thread(target=worker, daemon=True).start()
     host = os.environ.get("HOST", "127.0.0.1")
     print(f"Web interface on http://localhost:{port} (saving to {SAVE_PATH})")

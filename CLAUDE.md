@@ -16,12 +16,16 @@ Downloads a YouTube video as mp4 with `yt-dlp`, given a video ID or link. It run
 
 `.venv/`, `bin/` and `downloads/` are generated and gitignored.
 
+## Ports
+
+- **8145**: web interface, both locally (`download.py serve`) and in Docker (`127.0.0.1:8145`). Never use 8080, because JBoss uses it. 8145 was chosen so it doesn't clash with the other projects in `/mnt/c/workdir`.
+
 ## Commands
 
 ```bash
 ./setup.sh                                  # first time, and to upgrade yt-dlp/deno when YouTube breaks things
 .venv/bin/python download.py jNQXAC9IVRw    # or a full link, or no argument to be prompted
-.venv/bin/python download.py serve          # web interface on http://localhost:8080
+.venv/bin/python download.py serve          # web interface on http://localhost:8145
 
 docker compose build
 docker compose run --rm pyyt jNQXAC9IVRw   # CLI in Docker

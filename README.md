@@ -45,7 +45,11 @@ The file is saved in the `downloads/` folder as `Title [ID].mp4`. From Windows i
 .venv/bin/python download.py serve
 ```
 
-Open http://localhost:8080, type the video ID or link and press **Download**. The page shows progress and lists the files in `downloads/`, which you can also download from the browser.
+Open http://localhost:8145, type the video ID or link and press **Download**. The page shows progress and lists the files in `downloads/`, which you can also download from the browser.
+
+## Port
+
+The web interface listens on **8145**, both locally and in Docker. To use another port, run `download.py serve PORT`, or change `ports` in `docker-compose.yml`.
 
 ## Docker
 
@@ -63,20 +67,20 @@ As a command:
 docker compose run --rm pyyt jNQXAC9IVRw    # or with no ID to be asked for one
 ```
 
-As a web interface on http://localhost:8080:
+As a web interface on http://localhost:8145:
 
 ```bash
 docker compose up -d      # stop with: docker compose down
 ```
 
-The web interface is only reachable from this computer. To open it to your network, change `127.0.0.1:8080:8080` to `8080:8080` in `docker-compose.yml`. It has no login, so only do that on a network you trust.
+The web interface is only reachable from this computer. To open it to your network, change `127.0.0.1:8145:8145` to `8145:8145` in `docker-compose.yml`. It has no login, so only do that on a network you trust.
 
 Without compose:
 
 ```bash
 docker build -t pyyt-download .
 docker run --rm -v "$PWD/downloads:/downloads" --user "$(id -u):$(id -g)" pyyt-download jNQXAC9IVRw
-docker run -d -p 127.0.0.1:8080:8080 -v "$PWD/downloads:/downloads" --user "$(id -u):$(id -g)" pyyt-download
+docker run -d -p 127.0.0.1:8145:8145 -v "$PWD/downloads:/downloads" --user "$(id -u):$(id -g)" pyyt-download
 ```
 
 To update yt-dlp in Docker, rebuild without cache: `docker compose build --no-cache`.

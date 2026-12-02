@@ -2,7 +2,7 @@
 
 Usage:
     python download.py [ID or link]     download one video (asks for the ID if omitted)
-    python download.py serve [PORT]     start the web interface (default port 8080)
+    python download.py serve [PORT]     start the web interface (default port 8145)
 """
 import os
 import re
@@ -52,7 +52,7 @@ def main():
     args = sys.argv[1:]
     if args and args[0] == "serve":
         from web import serve
-        serve(int(args[1]) if len(args) > 1 else 8080)
+        serve(int(args[1]) if len(args) > 1 else 8145)
         return
 
     video_id = parse_video_id(args[0]) if args else None

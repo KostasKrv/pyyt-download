@@ -22,7 +22,7 @@ ENV DOWNLOAD_DIR=/downloads \
     DENO_DIR=/tmp/.deno \
     PYTHONUNBUFFERED=1
 VOLUME /downloads
-EXPOSE 8080
+EXPOSE 8145
 
 ENTRYPOINT ["python", "/app/download.py"]
 CMD ["serve"]
