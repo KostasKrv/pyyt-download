@@ -73,12 +73,46 @@ def list_jobs():
         return jsonify(sorted(jobs.values(), key=lambda j: -j["id"]))
 
 
+@app.delete("/api/jobs/<int:job_id>")
+def delete_job(job_id):
+    # removes the history entry and its mp4; jobs still running can't be deleted
+    with jobs_lock:
+        job = jobs.get(job_id)
+        if not job:
+            abort(404)
+        if job["status"] not in ("done", "error"):
+            return jsonify(error="The download is still running"), 409
+        del jobs[job_id]
+    if job.get("file"):
+        try:
+            os.remove(os.path.join(SAVE_PATH, os.path.basename(job["file"])))
+        except FileNotFoundError:
+            pass
+    return "", 204
+
+
 @app.get("/api/files")
 def list_files():
     os.makedirs(SAVE_PATH, exist_ok=True)
     files = [f for f in os.listdir(SAVE_PATH) if f.endswith(".mp4")]
     files.sort(key=lambda f: os.path.getmtime(os.path.join(SAVE_PATH, f)), reverse=True)
     return jsonify(files)
+
+
+@app.delete("/api/files/<path:name>")
+def delete_file(name):
+    # removes the mp4 and any finished history entries that point to it
+    name = os.path.basename(name)
+    if not name.endswith(".mp4"):
+        abort(404)
+    try:
+        os.remove(os.path.join(SAVE_PATH, name))
+    except FileNotFoundError:
+        abort(404)
+    with jobs_lock:
+        for job_id in [i for i, j in jobs.items() if j.get("file") == name]:
+            del jobs[job_id]
+    return "", 204
 
 
 @app.get("/files/<path:name>")
@@ -131,6 +165,10 @@ PAGE = """<!doctype html>
   .bar div { height: 100%; background: var(--accent); transition: width .3s; }
   a { color: var(--accent); }
   .empty { color: var(--muted); font-size: .9rem; }
+  .right { display: flex; align-items: center; gap: 10px; }
+  button.del { padding: 2px 8px; font-size: .8rem; font-weight: 500; color: var(--err); background: none;
+               border: 1px solid var(--line); border-radius: 6px; }
+  button.del:hover { border-color: var(--err); }
 </style>
 </head>
 <body>
@@ -164,6 +202,17 @@ $("#form").addEventListener("submit", async (e) => {
   refresh();
 });
 
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button.del");
+  if (!btn) return;
+  const name = btn.closest("li").querySelector(".row span").textContent.trim();
+  if (!confirm(`Delete ${name}?`)) return;
+  const url = btn.dataset.id ? `/api/jobs/${btn.dataset.id}` : `/api/files/${encodeURIComponent(btn.dataset.file)}`;
+  const res = await fetch(url, { method: "DELETE" });
+  $("#msg").textContent = res.ok ? "" : ((await res.json().catch(() => ({}))).error || "Could not delete");
+  refresh();
+});
+
 async function refresh() {
   clearTimeout(timer);
   const [jobs, files] = await Promise.all([fetch("/api/jobs").then((r) => r.json()),
@@ -171,12 +220,19 @@ async function refresh() {
   $("#jobs").innerHTML = jobs.length ? jobs.map((j) => `
     <li><div class="row">
       <span>${j.file ? fileLink(j.file) : esc(j.video_id)}</span>
-      <span class="status ${j.status}">${LABELS[j.status]}${j.status === "downloading" ? " " + Math.round(j.percent) + "%" : ""}</span>
+      <span class="right">
+        <span class="status ${j.status}">${LABELS[j.status]}${j.status === "downloading" ? " " + Math.round(j.percent) + "%" : ""}</span>
+        ${["done", "error"].includes(j.status) ? `<button class="del" data-id="${j.id}" title="Delete the file and this entry">Delete</button>` : ""}
+      </span>
     </div>
     ${j.error ? `<div class="error">${esc(j.error)}</div>` : ""}
     ${["queued", "downloading", "merging"].includes(j.status) ? `<div class="bar"><div style="width:${j.percent}%"></div></div>` : ""}
     </li>`).join("") : '<li class="empty">Nothing yet.</li>';
-  $("#files").innerHTML = files.length ? files.map((f) => `<li>${fileLink(f)}</li>`).join("")
+  $("#files").innerHTML = files.length ? files.map((f) => `
+    <li><div class="row">
+      <span>${fileLink(f)}</span>
+      <button class="del" data-file="${esc(f)}" title="Delete this file">Delete</button>
+    </div></li>`).join("")
                                        : '<li class="empty">No files in the downloads folder.</li>';
   const busy = jobs.some((j) => ["queued", "downloading", "merging"].includes(j.status));
   timer = setTimeout(refresh, busy ? 1000 : 5000);
